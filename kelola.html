@@ -195,7 +195,6 @@
         function muatDaftarMenuAdmin() {
             const container = document.getElementById('daftar-menu-admin');
             
-            // Default menu jika belum ada di localStorage
             let daftarMenu = JSON.parse(localStorage.getItem('mamaFahrianMenu'));
             if (!daftarMenu) {
                 daftarMenu = [
