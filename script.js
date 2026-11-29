@@ -1,6 +1,6 @@
 // Import Firebase SDK dari CDN resmi
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-import { getFirestore, collection, getDocs, addDoc, onSnapshot, deleteDoc, doc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+import { getFirestore, collection, addDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
 // Konfigurasi Firebase milikmu
 const firebaseConfig = {
@@ -194,7 +194,6 @@ window.kirimPesananWhatsApp = async function() {
     const jamIni = sekarang.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' });
     const waktuLengkap = `${hariIni}, ${tanggalIni} — Pukul ${jamIni} WIB`;
 
-    // Simpan pesanan ke Database Firestore secara online
     try {
         await addDoc(collection(db, "riwayatPesananMama"), {
             nama: nama,
@@ -225,7 +224,7 @@ Mohon segera diproses ya!`;
     window.open(urlWhatsApp, '_blank');
 };
 
-// Filter Tab Makanan / Minuman & Inisialisasi Database
+// Filter Tab Makanan / Minuman & Inisialisasi Realtime
 document.addEventListener('DOMContentLoaded', () => {
     initRealtimeMenu();
 
