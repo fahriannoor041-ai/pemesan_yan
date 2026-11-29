@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MAMA FAHRIAN - Menu Online</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- Header / Brand Area -->
+    <header>
+        <div>
+            <div class="brand-subtitle">DARI DAPUR KAMI, UNTUK MEJA ANDA</div>
+            <h1 class="brand-title">MAMA FAHRIAN 瑞霖</h1>
+        </div>
+        <button class="btn-kelola" onclick="window.location.href='kelola.html'">Kelola menu</button>
+    </header>
+
+    <!-- Hero Banner -->
+    <section class="hero">
+        <div class="hero-text">
+            <div class="hero-tag">HANGAT · SEGAR · DIBUAT DENGAN HATI</div>
+            <h2 class="hero-title">Selalu ada yang enak untuk hari ini.</h2>
+            <p class="hero-desc">Pilih makanan dan minuman favoritmu. Susun pesanan, lalu kirimkan langsung ke WhatsApp kami.Jangan lupa isi nama terlebih dahulu sebelum memilih menu.</p>
+        </div>
+        <div class="hero-illustration">
+            <img src="hehe.jpg" alt="Foto Aku" class="cat-illustration">
+        </div>
+    </section>
+
+    <!-- Main Content Grid -->
+    <div class="main-container">
+        
+        <!-- Column Left: Menu Section -->
+        <main>
+            <div class="section-header">
+                <div>
+                    <div class="section-tag">PILIHAN KAMI</div>
+                    <h3 class="section-title">Jelajahi menu</h3>
+                </div>
+                <div class="filter-tabs">
+                    <button class="tab-btn active" data-filter="semua">Semua</button>
+                    <button class="tab-btn" data-filter="makanan">Makanan</button>
+                    <button class="tab-btn" data-filter="minuman">Minuman</button>
+                </div>
+            </div>
+
+            <div class="menu-grid">
+                <!-- Menu dimuat otomatis via JavaScript -->
+            </div>
+        </main>
+
+        <!-- Column Right: Sidebar Keranjang -->
+        <aside>
+            <div class="cart-card">
+                <div class="cart-header">
+                    <div class="section-tag">PESANANMU</div>
+                    <h3 class="section-title">Keranjang</h3>
+                </div>
+
+                <div class="input-group">
+                    <label for="customer-name">Nama Pelanggan</label>
+                    <input type="text" id="customer-name" placeholder="Masukkan nama Anda" oninput="cekStatusTombol()">
+                    
+                    <label for="customer-class" style="margin-top: 12px;">Kelas</label>
+                    <input type="text" id="customer-class" placeholder="Contoh: XI IIS 1" oninput="cekStatusTombol()">
+
+                    <p class="input-hint" id="name-hint">Nama dan kelas wajib diisi sebelum memesan.</p>
+                </div>
+
+                <div id="cart-items-container" class="cart-empty-state">
+                    Belum ada pilihan. Yuk, pilih dari menu!
+                </div>
+
+                <div class="cart-total-row">
+                    <span>Total</span>
+                    <span id="cart-total">Rp 0</span>
+                </div>
+
+                <button id="btn-submit-order" class="btn-submit" disabled onclick="kirimPesananWhatsApp()">
+                    Kirim Pesanan ke WhatsApp
+                </button>
+
+                <p class="cart-disclaimer">
+                    Pesanan otomatis terkirim ke WhatsApp warung dan tercatat di sistem.
+                </p>
+            </div>
+        </aside>
+
+    </div>
+
+    <!-- Footer -->
+    <footer>
+        MAMA FAHRIAN 瑞霖 · Dibuat dengan rasa, disajikan dengan hati.
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+</html>
