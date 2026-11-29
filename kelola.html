@@ -47,8 +47,7 @@
             <!-- BAGIAN 1: LIST DAFTAR ORANG YANG MEMESAN -->
             <div class="admin-card">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
-                    <h3 style="margin: 0;">📋 List Pesanan Masuk</h3>
-                    <button class="btn-danger" onclick="hapusRiwayatPesanan()">Hapus Semua Riwayat</button>
+                    <h3 style="margin: 0;">📋 List Pesanan Masuk (Real-time)</h3>
                 </div>
                 <p style="color: #666; font-size: 13px;">Daftar pelanggan yang telah mengirimkan pesanan dari halaman utama.</p>
                 
@@ -64,7 +63,7 @@
                             </tr>
                         </thead>
                         <tbody id="tabel-pesanan-body">
-                            <!-- Data dimasukkan otomatis via JavaScript -->
+                            <tr><td colspan="5" style="text-align: center; color: #888;">Memuat data pesanan...</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -89,7 +88,7 @@
                     <label>Deskripsi Singkat</label>
                     <input type="text" id="menu-desc" class="form-control" placeholder="Contoh: Jeruk peras asli dengan es batu.">
 
-                    <button class="btn-submit active" onclick="tambahMenuBaru()">Simpan & Tambah Menu</button>
+                    <button class="btn-submit active" onclick="tambahMenuBaru()">Simpan ke Database</button>
                 </div>
             </div>
 
@@ -97,7 +96,7 @@
             <div class="admin-card">
                 <h3 style="margin-bottom: 15px;">🗑️ Daftar Menu Saat Ini</h3>
                 <div id="daftar-menu-admin">
-                    <!-- List menu muncul otomatis -->
+                    <p style="color: #888;">Memuat menu...</p>
                 </div>
             </div>
 
@@ -105,66 +104,100 @@
 
     </div>
 
-    <script>
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getFirestore, collection, addDoc, onSnapshot, deleteDoc, doc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+          apiKey: "AIzaSyBzOiylsfD-PLtBSl1sEIL8UF13rserrbw",
+          authDomain: "mama-fahrian.firebaseapp.com",
+          projectId: "mama-fahrian",
+          storageBucket: "mama-fahrian.firebasestorage.app",
+          messagingSenderId: "552212888626",
+          appId: "1:552212888626:web:012e49e7f6e83d1a5b902b"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
         const PIN_ADMIN = 'fahrian123';
 
-        function cekPin() {
+        window.cekPin = function() {
             const inputPin = document.getElementById('admin-pin').value;
             if (inputPin === PIN_ADMIN) {
                 document.getElementById('login-box').classList.add('hidden');
                 document.getElementById('admin-content').classList.remove('hidden');
-                muatDataAdmin();
+                muatDataAdminRealtime();
             } else {
                 document.getElementById('pin-error').textContent = '⚠ PIN salah! Coba lagi.';
             }
-        }
+        };
 
         function formatRupiah(angka) {
             return 'Rp ' + angka.toLocaleString('id-ID');
         }
 
-        function muatDataAdmin() {
-            muatTabelPesanan();
-            muatDaftarMenuAdmin();
-        }
+        function muatDataAdminRealtime() {
+            // 1. Pantau Pesanan Masuk Real-time
+            const pesananRef = collection(db, "riwayatPesananMama");
+            onSnapshot(pesananRef, (snapshot) => {
+                const tbody = document.getElementById('tabel-pesanan-body');
+                if (snapshot.empty) {
+                    tbody.innerHTML = `<tr><td colspan="5" style="text-align: center; color: #888;">Belum ada pesanan yang masuk.</td></tr>`;
+                    return;
+                }
 
-        function muatTabelPesanan() {
-            const tbody = document.getElementById('tabel-pesanan-body');
-            let riwayatPesanan = JSON.parse(localStorage.getItem('mamaFahrianRiwayat')) || [];
+                tbody.innerHTML = '';
+                snapshot.forEach((docSnap) => {
+                    const order = docSnap.data();
+                    let listMenuHtml = '<ul style="margin: 0; padding-left: 15px;">';
+                    if (order.detail) {
+                        order.detail.forEach(item => {
+                            listMenuHtml += `<li>${item.nama} (${item.jumlah}x)</li>`;
+                        });
+                    }
+                    listMenuHtml += '</ul>';
 
-            if (riwayatPesanan.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="5" style="text-align: center; color: #888;">Belum ada pesanan yang masuk.</td></tr>`;
-                return;
-            }
-
-            tbody.innerHTML = '';
-            riwayatPesanan.forEach(order => {
-                let listMenuHtml = '<ul style="margin: 0; padding-left: 15px;">';
-                order.detail.forEach(item => {
-                    listMenuHtml += `<li>${item.nama} (${item.jumlah}x)</li>`;
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td style="white-space: nowrap; font-size: 12px; color: #555;">${order.waktu || '-'}</td>
+                        <td><strong>${order.nama}</strong></td>
+                        <td>${order.kelas}</td>
+                        <td>${listMenuHtml}</td>
+                        <td><strong>${formatRupiah(order.total || 0)}</strong></td>
+                    `;
+                    tbody.appendChild(tr);
                 });
-                listMenuHtml += '</ul>';
+            });
 
-                const tr = document.createElement('tr');
-                tr.innerHTML = `
-                    <td style="white-space: nowrap; font-size: 12px; color: #555;">${order.waktu}</td>
-                    <td><strong>${order.nama}</strong></td>
-                    <td>${order.kelas}</td>
-                    <td>${listMenuHtml}</td>
-                    <td><strong>${formatRupiah(order.total)}</strong></td>
-                `;
-                tbody.appendChild(tr);
+            // 2. Pantau Menu Admin Real-time
+            const menuRef = collection(db, "menuMamaFahrian");
+            onSnapshot(menuRef, (snapshot) => {
+                const container = document.getElementById('daftar-menu-admin');
+                if (snapshot.empty) {
+                    container.innerHTML = '<p style="color: #888;">Belum ada menu tersedia.</p>';
+                    return;
+                }
+
+                container.innerHTML = '';
+                snapshot.forEach((docSnap) => {
+                    const item = docSnap.data();
+                    const itemId = docSnap.id;
+
+                    const itemDiv = document.createElement('div');
+                    itemDiv.style.cssText = 'display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #eee;';
+                    itemDiv.innerHTML = `
+                        <div>
+                            <strong>${item.nama}</strong> (${item.kategori.toUpperCase()}) — ${formatRupiah(item.harga)}
+                            <br><small style="color: #666;">${item.desc}</small>
+                        </div>
+                        <button class="btn-danger" onclick="hapusMenu('${itemId}')">Hapus</button>
+                    `;
+                    container.appendChild(itemDiv);
+                });
             });
         }
 
-        function hapusRiwayatPesanan() {
-            if (confirm('Yakin ingin menghapus semua riwayat pesanan?')) {
-                localStorage.removeItem('mamaFahrianRiwayat');
-                muatTabelPesanan();
-            }
-        }
-
-        function tambahMenuBaru() {
+        window.tambahMenuBaru = async function() {
             const nama = document.getElementById('menu-nama').value.trim();
             const kategori = document.getElementById('menu-kategori').value;
             const harga = parseInt(document.getElementById('menu-harga').value);
@@ -175,65 +208,30 @@
                 return;
             }
 
-            let daftarMenu = JSON.parse(localStorage.getItem('mamaFahrianMenu')) || [
-                { nama: 'Mie Goreng Spesial', kategori: 'makanan', harga: 25000, desc: 'Mie goreng gurih dengan sayuran dan telur.' },
-                { nama: 'Nasi Ayam Rempah', kategori: 'makanan', harga: 28000, desc: 'Nasi hangat dengan ayam berbumbu rempah dan pelengkap segar.' },
-                { nama: 'Es Teh Manis', kategori: 'minuman', harga: 8000, desc: 'Teh manis dingin yang menyegarkan.' },
-                { nama: 'Kopi Susu Dingin', kategori: 'minuman', harga: 18000, desc: 'Perpaduan kopi dan susu, disajikan dingin.' }
-            ];
-
-            daftarMenu.push({ nama, kategori, harga, desc });
-            localStorage.setItem('mamaFahrianMenu', JSON.stringify(daftarMenu));
-
-            alert('Menu baru berhasil ditambahkan!');
-            document.getElementById('menu-nama').value = '';
-            document.getElementById('menu-harga').value = '';
-            document.getElementById('menu-desc').value = '';
-            muatDaftarMenuAdmin();
-        }
-
-        function muatDaftarMenuAdmin() {
-            const container = document.getElementById('daftar-menu-admin');
-            
-            let daftarMenu = JSON.parse(localStorage.getItem('mamaFahrianMenu'));
-            if (!daftarMenu) {
-                daftarMenu = [
-                    { nama: 'Mie Goreng Spesial', kategori: 'makanan', harga: 25000, desc: 'Mie goreng gurih dengan sayuran dan telur.' },
-                    { nama: 'Nasi Ayam Rempah', kategori: 'makanan', harga: 28000, desc: 'Nasi hangat dengan ayam berbumbu rempah dan pelengkap segar.' },
-                    { nama: 'Es Teh Manis', kategori: 'minuman', harga: 8000, desc: 'Teh manis dingin yang menyegarkan.' },
-                    { nama: 'Kopi Susu Dingin', kategori: 'minuman', harga: 18000, desc: 'Perpaduan kopi dan susu, disajikan dingin.' }
-                ];
-                localStorage.setItem('mamaFahrianMenu', JSON.stringify(daftarMenu));
+            try {
+                await addDoc(collection(db, "menuMamaFahrian"), {
+                    nama, kategori, harga, desc
+                });
+                alert('Menu baru berhasil ditambahkan ke database online!');
+                document.getElementById('menu-nama').value = '';
+                document.getElementById('menu-harga').value = '';
+                document.getElementById('menu-desc').value = '';
+            } catch (error) {
+                console.error("Gagal menambah menu:", error);
+                alert("Terjadi kesalahan saat menyimpan menu.");
             }
+        };
 
-            if (daftarMenu.length === 0) {
-                container.innerHTML = '<p style="color: #888;">Belum ada menu tersedia.</p>';
-                return;
+        window.hapusMenu = async function(itemId) {
+            if (confirm('Yakin ingin menghapus menu ini dari database?')) {
+                try {
+                    await deleteDoc(doc(db, "menuMamaFahrian", itemId));
+                    alert('Menu berhasil dihapus!');
+                } catch (error) {
+                    console.error("Gagal menghapus menu:", error);
+                }
             }
-
-            container.innerHTML = '';
-            daftarMenu.forEach((item, index) => {
-                const itemDiv = document.createElement('div');
-                itemDiv.style.cssText = 'display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #eee;';
-                itemDiv.innerHTML = `
-                    <div>
-                        <strong>${item.nama}</strong> (${item.kategori.toUpperCase()}) — ${formatRupiah(item.harga)}
-                        <br><small style="color: #666;">${item.desc}</small>
-                    </div>
-                    <button class="btn-danger" onclick="hapusMenu(${index})">Hapus</button>
-                `;
-                container.appendChild(itemDiv);
-            });
-        }
-
-        function hapusMenu(index) {
-            let daftarMenu = JSON.parse(localStorage.getItem('mamaFahrianMenu')) || [];
-            if (confirm(`Yakin ingin menghapus menu "${daftarMenu[index].nama}"?`)) {
-                daftarMenu.splice(index, 1);
-                localStorage.setItem('mamaFahrianMenu', JSON.stringify(daftarMenu));
-                muatDaftarMenuAdmin();
-            }
-        }
+        };
     </script>
 </body>
 </html>
