@@ -46,6 +46,8 @@ function tambahItem(nama, harga) {
     const inputKelas = document.getElementById('customer-class');
     const hintNama = document.getElementById('name-hint');
 
+    if (!inputNama || !inputKelas) return;
+
     if (inputNama.value.trim() === '' || inputKelas.value.trim() === '') {
         inputNama.focus();
         hintNama.classList.add('error');
@@ -76,6 +78,7 @@ function ubahJumlah(index, perubahan) {
 function renderKeranjang() {
     const container = document.getElementById('cart-items-container');
     const totalEl = document.getElementById('cart-total');
+    if (!container) return;
 
     if (keranjang.length === 0) {
         container.className = 'cart-empty-state';
@@ -117,6 +120,7 @@ function cekStatusTombol() {
     const nama = document.getElementById('customer-name').value.trim();
     const kelas = document.getElementById('customer-class').value.trim();
     const btnSubmit = document.getElementById('btn-submit-order');
+    if (!btnSubmit) return;
 
     if (nama !== '' && kelas !== '' && keranjang.length > 0) {
         btnSubmit.disabled = false;
@@ -174,12 +178,18 @@ ${daftarMenuTeks}
 Mohon segera diproses ya!`;
 
     const urlWhatsApp = `https://wa.me/${NOMOR_WA_TOKO}?text=${encodeURIComponent(pesanWA)}`;
-
-    // Buka WhatsApp
     window.open(urlWhatsApp, '_blank');
 }
 
-// Filter Tab Makanan / Minuman
+// Auto-sync menu jika ada perubahan dari halaman admin
+window.addEventListener('storage', (event) => {
+    if (event.key === 'mamaFahrianMenu') {
+        daftarMenu = JSON.parse(event.newValue) || [];
+        renderMenu();
+    }
+});
+
+// Filter Tab Makanan / Minuman & Inisialisasi Menu
 document.addEventListener('DOMContentLoaded', () => {
     renderMenu();
 
