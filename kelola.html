@@ -13,11 +13,13 @@
         .admin-card { background: #fff; padding: 30px; border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.05); margin-bottom: 30px; }
         .hidden { display: none !important; }
         .order-table { width: 100%; border-collapse: collapse; margin-top: 15px; }
-        .order-table th, .order-table td { padding: 12px; text-align: left; border-bottom: 1px solid #eee; font-size: 14px; }
-        .order-table th { background: #f8f9fa; font-weight: 600; }
-        .btn-danger { background: #ff4757; color: white; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; }
+        .order-table th, .order-table td { padding: 12px; text-align: left; border-bottom: 1px solid #eee; font-size: 14px; vertical-align: top; }
+        .order-table th { background: #f8f9fa; font-weight: 600; color: #333; }
+        .btn-danger { background: #ff4757; color: white; border: none; padding: 6px 14px; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 600; transition: background 0.2s; }
         .btn-danger:hover { background: #ff6b81; }
-        .form-control { width: 100%; padding: 10px; margin-bottom: 15px; border: 1px solid #ddd; border-radius: 8px; }
+        .form-control { width: 100%; padding: 10px; margin-bottom: 15px; border: 1px solid #ddd; border-radius: 8px; font-family: 'Plus Jakarta Sans', sans-serif; }
+        .time-badge { display: inline-block; background: #e8f4fd; color: #0984e3; padding: 4px 8px; border-radius: 6px; font-size: 11px; font-weight: 600; margin-top: 4px; }
+        .queue-number { font-weight: bold; color: #0984e3; font-size: 15px; margin-right: 6px; }
     </style>
 </head>
 <body>
@@ -44,26 +46,29 @@
         <!-- KONTEN UTAMA SETELAH LOGIN BERHASIL -->
         <div id="admin-content" class="hidden">
             
-            <!-- BAGIAN 1: LIST DAFTAR ORANG YANG MEMESAN -->
+            <!-- BAGIAN 1: LIST DAFTAR ORANG YANG MEMESAN (SISTEM ANTREAN) -->
             <div class="admin-card">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
-                    <h3 style="margin: 0;">📋 List Pesanan Masuk (Real-time)</h3>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-wrap: wrap; gap: 10px;">
+                    <div>
+                        <h3 style="margin: 0;">📋 List Antrean Pesanan Masuk</h3>
+                        <p style="color: #666; font-size: 13px; margin: 4px 0 0 0;">Urutan pelanggan yang memesan lebih dulu akan tampil di atas.</p>
+                    </div>
+                    <button class="btn-danger" onclick="hapusSemuaRiwayatPesanan()">🗑️ Hapus Semua Riwayat</button>
                 </div>
-                <p style="color: #666; font-size: 13px;">Daftar pelanggan yang telah mengirimkan pesanan dari halaman utama.</p>
                 
                 <div style="overflow-x: auto;">
                     <table class="order-table">
                         <thead>
                             <tr>
-                                <th>Waktu</th>
-                                <th>Nama</th>
-                                <th>Kelas</th>
-                                <th>Detail Pesanan</th>
-                                <th>Total</th>
+                                <th style="width: 25%;">Antrean & Waktu</th>
+                                <th style="width: 20%;">Pelanggan</th>
+                                <th style="width: 15%;">Kelas</th>
+                                <th style="width: 25%;">Detail Pesanan</th>
+                                <th style="width: 15%;">Total</th>
                             </tr>
                         </thead>
                         <tbody id="tabel-pesanan-body">
-                            <tr><td colspan="5" style="text-align: center; color: #888;">Memuat data pesanan...</td></tr>
+                            <tr><td colspan="5" style="text-align: center; color: #888; padding: 20px;">Memuat data antrean...</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -106,7 +111,7 @@
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-        import { getFirestore, collection, addDoc, onSnapshot, deleteDoc, doc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        import { getFirestore, collection, addDoc, onSnapshot, deleteDoc, doc, getDocs, writeBatch, query, orderBy } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
         const firebaseConfig = {
           apiKey: "AIzaSyBzOiylsfD-PLtBSl1sEIL8UF13rserrbw",
@@ -119,7 +124,9 @@
 
         const app = initializeApp(firebaseConfig);
         const db = getFirestore(app);
-        const PIN_ADMIN = '24680';
+        
+        // Ubah PIN Admin di sini jika ingin menggantinya
+        const PIN_ADMIN = 'fahrian123';
 
         window.cekPin = function() {
             const inputPin = document.getElementById('admin-pin').value;
@@ -137,35 +144,43 @@
         }
 
         function muatDataAdminRealtime() {
-            // 1. Pantau Pesanan Masuk Real-time
+            // 1. Pantau Antrean Pesanan Berdasarkan Waktu (Paling awal memesan di atas)
             const pesananRef = collection(db, "riwayatPesananMama");
-            onSnapshot(pesananRef, (snapshot) => {
+            const q = query(pesananRef, orderBy("timestamp", "asc"));
+
+            onSnapshot(q, (snapshot) => {
                 const tbody = document.getElementById('tabel-pesanan-body');
                 if (snapshot.empty) {
-                    tbody.innerHTML = `<tr><td colspan="5" style="text-align: center; color: #888;">Belum ada pesanan yang masuk.</td></tr>`;
+                    tbody.innerHTML = `<tr><td colspan="5" style="text-align: center; color: #888; padding: 20px;">Belum ada pesanan yang masuk.</td></tr>`;
                     return;
                 }
 
                 tbody.innerHTML = '';
+                let nomorAntrean = 1;
                 snapshot.forEach((docSnap) => {
                     const order = docSnap.data();
-                    let listMenuHtml = '<ul style="margin: 0; padding-left: 15px;">';
+                    
+                    let listMenuHtml = '<ul style="margin: 0; padding-left: 15px; color: #444;">';
                     if (order.detail) {
                         order.detail.forEach(item => {
-                            listMenuHtml += `<li>${item.nama} (${item.jumlah}x)</li>`;
+                            listMenuHtml += `<li style="margin-bottom: 2px;">${item.nama} <strong>(${item.jumlah}x)</strong></li>`;
                         });
                     }
                     listMenuHtml += '</ul>';
 
                     const tr = document.createElement('tr');
                     tr.innerHTML = `
-                        <td style="white-space: nowrap; font-size: 12px; color: #555;">${order.waktu || '-'}</td>
-                        <td><strong>${order.nama}</strong></td>
-                        <td>${order.kelas}</td>
+                        <td>
+                            <span class="queue-number">#${nomorAntrean}</span>
+                            <br><span class="time-badge">${order.waktu || 'Waktu tidak tercatat'}</span>
+                        </td>
+                        <td><strong style="color: #222;">${order.nama}</strong></td>
+                        <td><span style="background: #f1f2f6; padding: 2px 6px; border-radius: 4px; font-size: 13px;">${order.kelas}</span></td>
                         <td>${listMenuHtml}</td>
-                        <td><strong>${formatRupiah(order.total || 0)}</strong></td>
+                        <td><strong style="color: #2ed573;">${formatRupiah(order.total || 0)}</strong></td>
                     `;
                     tbody.appendChild(tr);
+                    nomorAntrean++;
                 });
             });
 
@@ -184,10 +199,11 @@
                     const itemId = docSnap.id;
 
                     const itemDiv = document.createElement('div');
-                    itemDiv.style.cssText = 'display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #eee;';
+                    itemDiv.style.cssText = 'display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #eee;';
                     itemDiv.innerHTML = `
                         <div>
-                            <strong>${item.nama}</strong> (${item.kategori.toUpperCase()}) — ${formatRupiah(item.harga)}
+                            <strong style="font-size: 15px;">${item.nama}</strong> <span style="font-size: 12px; color: #666; background: #f1f2f6; padding: 2px 6px; border-radius: 4px; margin-left: 6px;">${item.kategori.toUpperCase()}</span>
+                            <br><span style="color: #2ed573; font-weight: 600; font-size: 14px;">${formatRupiah(item.harga)}</span>
                             <br><small style="color: #666;">${item.desc}</small>
                         </div>
                         <button class="btn-danger" onclick="hapusMenu('${itemId}')">Hapus</button>
@@ -196,6 +212,24 @@
                 });
             });
         }
+
+        // Fungsi Menghapus Semua Riwayat Pesanan
+        window.hapusSemuaRiwayatPesanan = async function() {
+            if (confirm('Yakin ingin menghapus seluruh riwayat pesanan yang masuk?')) {
+                try {
+                    const querySnapshot = await getDocs(collection(db, "riwayatPesananMama"));
+                    const batch = writeBatch(db);
+                    querySnapshot.forEach((document) => {
+                        batch.delete(doc(db, "riwayatPesananMama", document.id));
+                    });
+                    await batch.commit();
+                    alert('Semua riwayat pesanan berhasil dibersihkan!');
+                } catch (error) {
+                    console.error("Gagal menghapus riwayat:", error);
+                    alert("Terjadi kesalahan saat menghapus riwayat.");
+                }
+            }
+        };
 
         window.tambahMenuBaru = async function() {
             const nama = document.getElementById('menu-nama').value.trim();
